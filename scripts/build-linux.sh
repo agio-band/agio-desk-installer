@@ -31,6 +31,7 @@ uv run --active python -m nuitka \
   --follow-imports \
   --include-package=agio \
   --include-package=agio.tools \
+  --include-package=pyte \
   --include-qt-plugins=platforms \
   --output-dir="$OUTPUT_DIR" \
   --remove-output \

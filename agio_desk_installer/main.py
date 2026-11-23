@@ -1,4 +1,3 @@
-import json
 import os
 import sys
 import textwrap
@@ -6,7 +5,7 @@ import traceback
 from pathlib import Path
 import logging
 from PySide6.QtCore import *
-from PySide6.QtCore import QSize, QProcess
+from PySide6.QtCore import QSize
 from PySide6.QtGui import *
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtSvgWidgets import QSvgWidget
@@ -14,9 +13,10 @@ from PySide6.QtWidgets import *
 from agio_desk_installer.install_tools.os_depended import get_callback
 
 from agio.tools.paths import open_path
-from agio_desk_installer.install_tools import setup_logs, start_install, customization, file_tools
+from agio_desk_installer.install_tools import start_install, customization, file_tools
 from agio.tools import local_dirs, process_utils
 from agio_desk_installer.labels import WELCOME_TEXT, DONE_TEXT
+from agio_desk_installer.widgets.terminal_widget import TerminalWidget
 
 logger = logging.getLogger(__name__)
 IS_WINDOWS = os.name == 'nt'
@@ -39,7 +39,7 @@ class AgioDeskInstallerDialog(QMainWindow):
 
         self.top_widget = QWidget(self.centralwidget)
         self.top_widget.setObjectName('darkWidget')
-        self.top_widget.setMinimumSize(QSize(0, 100))
+        self.top_widget.setMinimumSize(QSize(0, 120))
         # welcome text
         self.top_ly = QHBoxLayout(self.top_widget)
         self.top_ly.setContentsMargins(30, 10, 30, 10)
@@ -145,10 +145,9 @@ class AgioDeskInstallerDialog(QMainWindow):
         self.page_3 = QWidget()
         self.logs_ly = QVBoxLayout(self.page_3)
         self.logs_ly.setContentsMargins(30, 20, 30, 20)
-        self.output_logs = QTextBrowser()
-        monospace_font = QFontDatabase.systemFont(QFontDatabase.FixedFont)
-        monospace_font.setPointSize(10)
-        self.output_logs.setFont(monospace_font)
+        self.output_logs = TerminalWidget()
+        self.output_logs.set_read_only(True)
+        self.output_logs.processFinished.connect(self.on_process_finished)
         self.logs_ly.addWidget(self.output_logs)
 
         self.logs_but = QHBoxLayout()
@@ -197,7 +196,6 @@ class AgioDeskInstallerDialog(QMainWindow):
         self.init_ui()
 
         # self.custom_versions = {}
-        self.proc: QProcess|None = None
 
         # debug shortcuts
         QShortcut(QKeySequence("Alt+1"), self, activated=self.set_page_welcome)
@@ -297,33 +295,19 @@ class AgioDeskInstallerDialog(QMainWindow):
 
     def on_click_cancel_install(self):
         if QMessageBox.question(self, "Cancel installation", "Stop install and exit ?") == QMessageBox.Yes:
-            if self.proc is not None:
-                if self.proc.isOpen():
-                    self.proc.kill()
-                    self.proc.waitForFinished(300)
-                    self.output_logs.append('Canceled')
-                    self.proc = None
+            if self.output_logs.process.is_running():
+                self.output_logs.terminate()
+                self.output_logs.append_text('Canceled')
             self.set_page_settings()
 
     def on_click_finish(self):
         self.forced_exit = True
         super().close()
 
-    def on_process_output(self):
-        output = self.proc.readAll()
-        output = bytes(output).decode("utf-8", errors="ignore").strip()
-        if output:
-            self.output_logs.append(output)
-
-    def on_process_finished(self, exit_code, status, error_text: str  = None):
+    def on_process_finished(self, exit_code: int) -> None:
         if exit_code == 0:
             self.set_page_done()
-        else:
-            if error_text:
-                self.output_logs.append(error_text)
-                QMessageBox.critical(self, "Error", error_text)
-        self.proc = None
-        self.output_logs.append('\n\n')
+        self.output_logs.append_text('\n\n')
 
     # pages
     def set_page_welcome(self):
@@ -368,7 +352,7 @@ class AgioDeskInstallerDialog(QMainWindow):
                 self.bundle_lb.show()
             except Exception as e:
                 traceback.print_exc()
-                self.output_logs.append(str(e))
+                self.output_logs.append_text(str(e))
                 QMessageBox.critical(self, "Error", str(e))
         else:
             self.select_bundle_cbb.hide()
@@ -443,14 +427,8 @@ Variables:
         msg = f'CMD: {" ".join(map(str, cmd))}'
         logger.info(msg)
         self.output_logs.clear()
-        self.proc = QProcess()
-        self.proc.setProcessChannelMode(QProcess.MergedChannels)
-        self.proc.readyRead.connect(self.on_process_output)
-        self.proc.finished.connect(self.on_process_finished)
-        self.output_logs.append(msg)
-        self.proc.start(cmd[0], cmd[1:])
-        if self.proc.error() == QProcess.ProcessError.FailedToStart:
-            self.on_process_finished(1, None, self.proc.errorString())
+        self.output_logs.append_text(msg)
+        self.output_logs.start(cmd)
 
 
 

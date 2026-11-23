@@ -73,6 +73,9 @@ echo === nuitka ===
   --assume-yes-for-downloads ^
   --include-package=agio ^
   --include-package=win32com ^
+  --include-package=pyte ^
+  --include-package=winpty ^
+  --include-package-data=winpty ^
   --include-qt-plugins=platforms ^
   --output-dir="%OUTPUT_DIR%" ^
   --remove-output ^
@@ -80,6 +83,7 @@ echo === nuitka ===
   --windows-icon-from-ico=agio_desk_installer/assets/icons/icon.ico ^
   --include-data-dir=agio_desk_installer/assets=assets ^
   --include-data-files=agio_desk_installer/assets/uv.exe=assets/ ^
+  --include-data-files=agio_desk_installer/assets/agio-login.exe=assets/ ^
   agio_desk_installer/main.py
 if errorlevel 1 (
     echo.

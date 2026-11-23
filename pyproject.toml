@@ -10,8 +10,21 @@ dependencies = [
     "click>=8.3.0",
     "nuitka>=4.0.8",
     "pip>=25.2",
-    "pyside6>=6.10.0",
+    # 6.12.0 over-decrements None while painting and aborts Python < 3.12
+    # with "none_dealloc"; keep 6.11 until upstream ships a fix.
+    "pyside6>=6.10.0,<6.12",
+    "pyte>=0.8.2",
+    "pywinpty>=3.0 ; sys_platform == 'win32'",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
 
 [tool.uv.sources]
 agio-core = { git = "https://github.com/agio-band/agio-core.git", rev = "installer" }
