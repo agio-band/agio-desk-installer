@@ -15,12 +15,12 @@ fi
 mkdir -p "$OUTPUT_DIR"
 
 # assets/uv (shipped to target machines) is machine-local and not in git;
-# link the host uv binary if the symlink is missing.
-if [ ! -e "$ROOT/agio_desk_installer/assets/uv" ]; then
-  UV_BIN="$(command -v uv)" || { echo "[ERROR] uv not found in PATH"; exit 1; }
-  ln -s "$UV_BIN" "$ROOT/agio_desk_installer/assets/uv"
-  echo "linked assets/uv -> $UV_BIN"
-fi
+# copy the host uv binary. It must be a real file: Nuitka embeds symlinks
+# as-is, so a symlink here would dangle on target machines.
+UV_BIN="$(command -v uv)" || { echo "[ERROR] uv not found in PATH"; exit 1; }
+rm -f "$ROOT/agio_desk_installer/assets/uv"
+cp "$UV_BIN" "$ROOT/agio_desk_installer/assets/uv"
+echo "copied assets/uv <- $UV_BIN"
 uv sync -P agio-core
 uv sync -P agio-dev-tools
 

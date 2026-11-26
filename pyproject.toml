@@ -8,7 +8,9 @@ dependencies = [
     "agio-core",
     "agio-dev-tools",
     "click>=8.3.0",
-    "nuitka>=4.0.8",
+    # [onefile] extra (zstandard) is required for Nuitka to compress the
+    # onefile payload; without it the Windows build ships it uncompressed.
+    "nuitka[onefile]>=4.0.8",
     "pip>=25.2",
     # 6.12.0 over-decrements None while painting and aborts Python < 3.12
     # with "none_dealloc"; keep 6.11 until upstream ships a fix.

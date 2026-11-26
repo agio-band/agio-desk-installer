@@ -17,8 +17,11 @@ AGIO_VIRTIO_ISO="${AGIO_VIRTIO_ISO:-$AGIO_VM_DIR/virtio-win.iso}"
 AGIO_VIRTIO_URL="https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso"
 
 # QEMU resources
+# 16G RAM: Nuitka compresses the onefile payload with zstd level 22 in
+# parallel threads (~several GB of buffers for the ~600MB payload);
+# the previous 8G default hit "Allocation error : not enough memory".
 AGIO_VM_CPUS="${AGIO_VM_CPUS:-8}"
-AGIO_VM_RAM="${AGIO_VM_RAM:-8G}"
+AGIO_VM_RAM="${AGIO_VM_RAM:-16G}"
 
 # SSH access: user-mode networking, forwarded to localhost only.
 # Default matches the schneegans autounattend (user "Admin"); our fallback
